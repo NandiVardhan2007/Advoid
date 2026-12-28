@@ -2,7 +2,7 @@ name: Android release
 on:
   workflow_dispatch:
   push:
-    tags: ['v*.*.*']
+    tags: ['v*.*.*', '!v1.0.0']
 permissions:
   contents: read
 jobs:
@@ -64,3 +64,4 @@ jobs:
         run: |
           set -euo pipefail
           gh release create "$GITHUB_REF_NAME" "$APK" --verify-tag --repo "$GITHUB_REPOSITORY" --generate-notes --title "AdVoid $GITHUB_REF_NAME"
+
