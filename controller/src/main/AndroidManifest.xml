@@ -1,0 +1,42 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+ <queries>
+  <package android:name="com.google.android.youtube"/>
+  <package android:name="app.morphe.android.youtube"/>
+  <package android:name="app.morphe.android.gms"/>
+ </queries>
+ <application android:allowBackup="false" android:label="AdVoid" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.NoActionBar">
+  <provider android:name="androidx.core.content.FileProvider" android:authorities="dev.adavoid.control.setup" android:exported="false" android:grantUriPermissions="true">
+   <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/setup_files"/>
+  </provider>
+  <activity android:name=".Main" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/>
+    <category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity>
+  <activity android:name=".Route" android:exported="true" android:label="YouTube via AdVoid"
+    android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay">
+   <intent-filter android:autoVerify="false">
+    <action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <category android:name="android.intent.category.BROWSABLE"/>
+    <data android:scheme="https"/>
+    <data android:scheme="http"/>
+    <data android:host="youtube.com"/>
+    <data android:host="www.youtube.com"/>
+    <data android:host="m.youtube.com"/>
+    <data android:host="youtu.be"/>
+   </intent-filter>
+  </activity>
+  <service android:name=".LaunchService" android:label="AdVoid YouTube routing"
+    android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
+   <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+   <meta-data android:name="android.accessibilityservice" android:resource="@xml/service"/>
+  </service>
+ </application>
+</manifest>
+
+
+

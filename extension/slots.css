@@ -1,0 +1,12 @@
+ytd-ad-slot-renderer, ytm-ad-slot-renderer, lazy-list > ad-slot-renderer,
+ytm-companion-ad-renderer, ytd-promoted-sparkles-web-renderer,
+ytd-rich-item-renderer:has(> #content > ytd-ad-slot-renderer) {
+  display: none !important;
+}
+
+ytm-promoted-video-renderer, ytm-promoted-sparkles-web-renderer,
+ytm-display-ad-renderer, ytm-in-feed-ad-layout-renderer,
+ytm-ad-break-service-renderer, ytm-companion-slot:has(ytm-companion-ad-renderer),
+ytm-promoted-sparkles-text-search-renderer, ytm-action-companion-ad-renderer,
+ytm-rich-item-renderer:has(ytm-ad-slot-renderer), .ytp-ad-overlay-container,
+#player-ads, #masthead-ad, .ytp-ad-image-overlay { display:none !important; }

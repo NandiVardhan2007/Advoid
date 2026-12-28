@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'dev.adavoid.control'
+    compileSdk 35
+    defaultConfig {
+        minSdk 26
+        targetSdk 35
+        versionCode 100
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        production {
+            if (System.getenv('ADVOID_KEYSTORE')) {
+                storeFile file(System.getenv('ADVOID_KEYSTORE'))
+                storePassword System.getenv('ADVOID_PASSWORD')
+                keyAlias 'advoid'
+                keyPassword System.getenv('ADVOID_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release { if (System.getenv('ADVOID_KEYSTORE')) signingConfig signingConfigs.production }
+    }
+    androidResources { noCompress += 'bin' }
+}
+dependencies { implementation 'androidx.core:core:1.13.1' }
+tasks.register('validatePayload') {
+    doLast {
+        def source = file('src/main/assets/player.bin')
+        def expected = '655818a1cbc8b4c18c6ea6636f189470edc161cfa963c840a805e1721d0acb8a'
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        source.eachByte(65536) { bytes, count -> digest.update(bytes, 0, count) }
+        if (digest.digest().encodeHex().toString() != expected)
+            throw new GradleException('Missing or incorrect player.bin. See README.')
+    }
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn 'validatePayload' }
+
+
+

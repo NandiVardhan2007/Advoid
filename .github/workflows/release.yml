@@ -1,0 +1,66 @@
+name: Android release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.event.repository.private == true && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Restore pinned private payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v1.0.0 --repo "$GITHUB_REPOSITORY" -p AdVoid-1.0.0.apk --dir "$RUNNER_TEMP"
+          mkdir -p controller/src/main/assets
+          unzip -p "$RUNNER_TEMP/AdVoid-1.0.0.apk" assets/player.bin > controller/src/main/assets/player.bin
+          echo '655818a1cbc8b4c18c6ea6636f189470edc161cfa963c840a805e1721d0acb8a  controller/src/main/assets/player.bin' | sha256sum --check
+      - name: Test and build
+        run: |
+          set -euo pipefail
+          node test.cjs
+          javac -d "$RUNNER_TEMP/tests" android/src/main/java/Policy.java PolicyTest.java
+          java -ea -cp "$RUNNER_TEMP/tests" dev.adavoid.web.PolicyTest
+          cd controller
+          ./gradlew --no-daemon assembleRelease
+      - name: Sign and verify release
+        env:
+          KEY_DATA: ${{ secrets.ADVOID_KEYSTORE_BASE64 }}
+          SIGN_PASSWORD: ${{ secrets.ADVOID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/advoid.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEY_DATA" | base64 --decode > "$key"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          dir=controller/build/outputs/apk/release
+          version=$(jq -r '.elements[0].versionName' "$dir/output-metadata.json")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then [[ "$GITHUB_REF_NAME" == "v$version" ]]; fi
+          file="AdVoid-$version.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias advoid --ks-pass env:SIGN_PASSWORD --key-pass env:SIGN_PASSWORD --out "$file" "$dir/AdAvoid-release-unsigned.apk"
+          "$tools/apksigner" verify --print-certs "$file" > "$RUNNER_TEMP/certs"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: a6262a41553b2a090e5df483acde942493db79106e7c5ad3d15b85fbab848d71' "$RUNNER_TEMP/certs"
+          echo "APK=$file" >> "$GITHUB_ENV"
+      - name: Publish tagged build
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" "$APK" --verify-tag --repo "$GITHUB_REPOSITORY" --generate-notes --title "AdVoid $GITHUB_REF_NAME"
